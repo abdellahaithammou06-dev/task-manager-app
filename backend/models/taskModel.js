@@ -14,7 +14,6 @@ const taskSelect = `
     t.completed,
     LOWER(t.priority) AS priority,
     t.deadline,
-    t.reminder_at,
     t.created_at,
     t.updated_at
   FROM tasks t
@@ -63,23 +62,21 @@ const getAllTasks = (userId, filters, callback) => {
 
 const createTask = (task, callback) => {
   db.query(
-    "INSERT INTO tasks (user_id, title, description, completed, priority, deadline, reminder_at, category_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-    [task.userId, task.title, task.description, false, priorityToDb(task.priority), task.deadline, task.reminderAt || null, task.categoryId || null],
+    "INSERT INTO tasks (user_id, title, description, completed, priority, deadline) VALUES (?, ?, ?, ?, ?, ?)",
+    [task.userId, task.title, task.description, false, priorityToDb(task.priority), task.deadline],
     callback
   );
 };
 
 const updateTask = (id, task, callback) => {
   db.query(
-    "UPDATE tasks SET title = ?, description = ?, completed = ?, priority = ?, deadline = ?, reminder_at = ?, category_id = ? WHERE id = ? AND user_id = ?",
+    "UPDATE tasks SET title = ?, description = ?, completed = ?, priority = ?, deadline = ? WHERE id = ? AND user_id = ?",
     [
       task.title,
       task.description,
       Boolean(task.completed),
       priorityToDb(task.priority),
       task.deadline,
-      task.reminderAt || null,
-      task.categoryId || null,
       id,
       task.userId,
     ],

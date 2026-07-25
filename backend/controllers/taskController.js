@@ -22,7 +22,7 @@ const getTasks = (req, res) => {
 };
 
 const createTask = (req, res) => {
-  const { title, description = "", priority = "medium", deadline = null, reminderAt = null } = req.body;
+  const { title, description = "", priority = "medium", deadline = null } = req.body;
 
   if (!title || !title.trim()) {
     return res.status(400).json({ error: "Le titre est obligatoire" });
@@ -34,7 +34,6 @@ const createTask = (req, res) => {
     description: description.trim(),
     priority: normalizePriority(priority),
     deadline: deadline || null,
-    reminderAt: reminderAt || null,
   };
 
   Task.createTask(task, (err, result) => {
@@ -51,7 +50,7 @@ const createTask = (req, res) => {
 
 const updateTask = (req, res) => {
   const { id } = req.params;
-  const { title, description = "", completed = false, priority = "medium", deadline = null, reminderAt = null } = req.body;
+  const { title, description = "", completed = false, priority = "medium", deadline = null } = req.body;
 
   if (!title || !title.trim()) {
     return res.status(400).json({ error: "Le titre est obligatoire" });
@@ -64,7 +63,6 @@ const updateTask = (req, res) => {
     completed,
     priority: normalizePriority(priority),
     deadline: deadline || null,
-    reminderAt: reminderAt || null,
   };
 
   Task.updateTask(id, task, (err, result) => {

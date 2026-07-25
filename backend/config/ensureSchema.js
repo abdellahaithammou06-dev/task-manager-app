@@ -30,8 +30,6 @@ const ensureSchema = async () => {
   await addColumnIfMissing("tasks", "completed", "BOOLEAN NOT NULL DEFAULT FALSE");
   await addColumnIfMissing("tasks", "priority", "ENUM('Low', 'Medium', 'High') NOT NULL DEFAULT 'Medium'");
   await addColumnIfMissing("tasks", "deadline", "DATE NULL");
-  await addColumnIfMissing("tasks", "reminder_at", "DATETIME NULL");
-  await addColumnIfMissing("tasks", "category_id", "INT NULL");
   await addColumnIfMissing("tasks", "created_at", "TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP");
   await addColumnIfMissing("tasks", "updated_at", "TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP");
 };
