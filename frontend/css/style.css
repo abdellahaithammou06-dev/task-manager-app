@@ -658,8 +658,10 @@ button:hover,
   color: #fff;
   font-weight: 700;
   font-size: 12px;
+  line-height: 1;
   flex-shrink: 0;
   letter-spacing: 0;
+  text-align: center;
   background-size: cover;
   background-position: center;
   box-shadow: 0 2px 8px color-mix(in srgb, var(--primary) 30%, transparent);
@@ -740,9 +742,17 @@ button:hover,
   width: 40px;
   height: 40px;
   border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: linear-gradient(135deg, var(--primary), var(--green-soft));
   background-size: cover;
   background-position: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1;
+  text-align: center;
   flex-shrink: 0;
   box-shadow: 0 2px 8px color-mix(in srgb, var(--primary) 25%, transparent);
 }
@@ -983,9 +993,14 @@ a:hover {
 }
 
 .profile-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 88px;
   height: 88px;
   font-size: 30px;
+  line-height: 1;
+  text-align: center;
   flex-shrink: 0;
   border: 3px solid var(--panel);
   box-shadow:
