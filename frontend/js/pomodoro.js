@@ -267,12 +267,39 @@ const initUserAvatar = (user) => {
   const avatar = document.querySelector("#user-avatar");
   const nameEl = document.querySelector("#avatar-name");
   if (!avatar || !user) return;
-  const initials = user.name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
-  const palette = ["#28715c","#b53b3b","#3467b5","#c97f2c","#7b4fa2","#2d7d8a","#c0395a","#3a8c6a"];
-  const hash = user.name.split("").reduce((s, c) => s + c.charCodeAt(0), 0);
-  avatar.style.background = palette[hash % palette.length];
-  avatar.textContent = initials || "?";
+  if (user.avatar_url) {
+    avatar.style.background = "none";
+    avatar.style.backgroundImage = `url(${user.avatar_url})`;
+    avatar.style.backgroundSize = "cover";
+    avatar.style.backgroundPosition = "center";
+    avatar.textContent = "";
+  } else {
+    avatar.style.backgroundImage = "none";
+    const initials = user.name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
+    const palette = ["#28715c","#b53b3b","#3467b5","#c97f2c","#7b4fa2","#2d7d8a","#c0395a","#3a8c6a"];
+    const hash = user.name.split("").reduce((s, c) => s + c.charCodeAt(0), 0);
+    avatar.style.background = palette[hash % palette.length];
+    avatar.textContent = initials || "?";
+  }
   if (nameEl) nameEl.textContent = user.name;
+};
+
+const setDropdownAvatar = (user) => {
+  const el = document.querySelector("#dropdown-avatar");
+  if (!el || !user) return;
+  if (user.avatar_url) {
+    el.style.backgroundImage = `url(${user.avatar_url})`;
+    el.style.backgroundSize = "cover";
+    el.style.backgroundPosition = "center";
+    el.textContent = "";
+  } else {
+    el.style.backgroundImage = "none";
+    const initials = user.name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
+    const palette = ["#28715c","#b53b3b","#3467b5","#c97f2c","#7b4fa2","#2d7d8a","#c0395a","#3a8c6a"];
+    const hash = user.name.split("").reduce((s, c) => s + c.charCodeAt(0), 0);
+    el.style.background = `linear-gradient(135deg, ${palette[hash % palette.length]}, ${palette[(hash + 3) % palette.length]})`;
+    el.textContent = initials || "?";
+  }
 };
 
 const logout = () => {
@@ -283,6 +310,7 @@ const logout = () => {
 
 if (user) {
   initUserAvatar(user);
+  setDropdownAvatar(user);
   const dn = document.querySelector("#dropdown-name");
   const de = document.querySelector("#dropdown-email");
   if (dn) dn.textContent = user.name;
@@ -292,11 +320,21 @@ if (user) {
 const userBtn = document.querySelector("#user-btn");
 const dropdown = document.querySelector("#user-dropdown");
 if (userBtn && dropdown) {
+  const closeUserMenu = () => {
+    dropdown.classList.remove("open");
+    userBtn.setAttribute("aria-expanded", "false");
+  };
+
+  userBtn.setAttribute("aria-expanded", "false");
   userBtn.addEventListener("click", (e) => {
     e.stopPropagation();
-    dropdown.classList.toggle("open");
+    const isOpen = dropdown.classList.toggle("open");
+    userBtn.setAttribute("aria-expanded", String(isOpen));
   });
-  document.addEventListener("click", () => dropdown.classList.remove("open"), { passive: true });
+  document.addEventListener("click", closeUserMenu, { passive: true });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeUserMenu();
+  });
 }
 
 const dl = document.querySelector("#dropdown-logout");

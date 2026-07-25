@@ -32,18 +32,44 @@ const initUserAvatar = (user) => {
   const nameEl = document.querySelector("#avatar-name");
   if (!avatar || !user) return;
 
-  const initials = user.name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0].toUpperCase())
-    .join("");
-
-  const palette = ["#28715c","#b53b3b","#3467b5","#c97f2c","#7b4fa2","#2d7d8a","#c0395a","#3a8c6a"];
-  const hash = user.name.split("").reduce((s, c) => s + c.charCodeAt(0), 0);
-  avatar.style.background = palette[hash % palette.length];
-  avatar.textContent = initials || "?";
+  if (user.avatar_url) {
+    avatar.style.background = "none";
+    avatar.style.backgroundImage = `url(${user.avatar_url})`;
+    avatar.style.backgroundSize = "cover";
+    avatar.style.backgroundPosition = "center";
+    avatar.textContent = "";
+  } else {
+    avatar.style.backgroundImage = "none";
+    const initials = user.name
+      .split(" ")
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0].toUpperCase())
+      .join("");
+    const palette = ["#28715c","#b53b3b","#3467b5","#c97f2c","#7b4fa2","#2d7d8a","#c0395a","#3a8c6a"];
+    const hash = user.name.split("").reduce((s, c) => s + c.charCodeAt(0), 0);
+    avatar.style.background = palette[hash % palette.length];
+    avatar.textContent = initials || "?";
+  }
   if (nameEl) nameEl.textContent = user.name;
+};
+
+const setDropdownAvatar = (user) => {
+  const el = document.querySelector("#dropdown-avatar");
+  if (!el || !user) return;
+  if (user.avatar_url) {
+    el.style.backgroundImage = `url(${user.avatar_url})`;
+    el.style.backgroundSize = "cover";
+    el.style.backgroundPosition = "center";
+    el.textContent = "";
+  } else {
+    el.style.backgroundImage = "none";
+    const initials = user.name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
+    const palette = ["#28715c","#b53b3b","#3467b5","#c97f2c","#7b4fa2","#2d7d8a","#c0395a","#3a8c6a"];
+    const hash = user.name.split("").reduce((s, c) => s + c.charCodeAt(0), 0);
+    el.style.background = `linear-gradient(135deg, ${palette[hash % palette.length]}, ${palette[(hash + 3) % palette.length]})`;
+    el.textContent = initials || "?";
+  }
 };
 
 const logout = () => {
@@ -54,6 +80,7 @@ const logout = () => {
 
 if (user) {
   initUserAvatar(user);
+  setDropdownAvatar(user);
   const userName = document.querySelector("#avatar-name");
   if (userName) userName.textContent = user.name;
   const dn = document.querySelector("#dropdown-name");
@@ -66,11 +93,21 @@ const userBtn = document.querySelector("#user-btn");
 const dropdown = document.querySelector("#user-dropdown");
 
 if (userBtn && dropdown) {
+  const closeUserMenu = () => {
+    dropdown.classList.remove("open");
+    userBtn.setAttribute("aria-expanded", "false");
+  };
+
+  userBtn.setAttribute("aria-expanded", "false");
   userBtn.addEventListener("click", (e) => {
     e.stopPropagation();
-    dropdown.classList.toggle("open");
+    const isOpen = dropdown.classList.toggle("open");
+    userBtn.setAttribute("aria-expanded", String(isOpen));
   });
-  document.addEventListener("click", () => dropdown.classList.remove("open"), { passive: true });
+  document.addEventListener("click", closeUserMenu, { passive: true });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeUserMenu();
+  });
 }
 
 const dl = document.querySelector("#dropdown-logout");
@@ -111,8 +148,8 @@ const request = async (url, options = {}) => {
 };
 
 const formatDate = (value) => {
-  if (!value) return "Aucune";
-  return new Date(value).toLocaleDateString("fr-FR");
+  if (!value) return null;
+  return new Date(value).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
 };
 
 const normalizeDateInput = (value) => {
@@ -123,6 +160,18 @@ const normalizeDateInput = (value) => {
 const priorityLabel = (priority) => {
   const labels = { low: "Basse", medium: "Moyenne", high: "Haute" };
   return labels[priority] || "Moyenne";
+};
+
+const getDeadlineInfo = (deadline, completed) => {
+  if (!deadline) return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const d = new Date(deadline);
+  d.setHours(0, 0, 0, 0);
+  if (completed) return { label: formatDate(deadline), type: "upcoming" };
+  if (d < today) return { label: "En retard", type: "overdue" };
+  if (d.getTime() === today.getTime()) return { label: "Aujourd'hui", type: "today" };
+  return { label: formatDate(deadline), type: "upcoming" };
 };
 
 const resetForm = () => {
@@ -149,9 +198,26 @@ const createTaskContent = (task) => {
   const description = document.createElement("p");
   description.textContent = task.description || "Sans description";
 
-  const meta = document.createElement("p");
+  const meta = document.createElement("div");
   meta.className = "task-meta";
-  meta.textContent = `Priorite: ${priorityLabel(task.priority)} | Date limite: ${formatDate(task.deadline)}`;
+
+  const priorityBadge = document.createElement("span");
+  priorityBadge.className = `badge badge-priority-${task.priority}`;
+  priorityBadge.textContent = priorityLabel(task.priority);
+
+  const statusBadge = document.createElement("span");
+  statusBadge.className = `badge ${task.completed ? "badge-status-done" : "badge-status-pending"}`;
+  statusBadge.textContent = task.completed ? "Terminee" : "En cours";
+
+  meta.append(priorityBadge, statusBadge);
+
+  const deadlineInfo = getDeadlineInfo(task.deadline, task.completed);
+  if (deadlineInfo) {
+    const deadlineBadge = document.createElement("span");
+    deadlineBadge.className = `badge badge-deadline-${deadlineInfo.type}`;
+    deadlineBadge.textContent = deadlineInfo.label;
+    meta.append(deadlineBadge);
+  }
 
   content.append(title, description, meta);
   return content;
@@ -161,9 +227,13 @@ const renderTasks = (tasks) => {
   taskList.innerHTML = "";
 
   if (tasks.length === 0) {
-    const empty = document.createElement("p");
-    empty.className = "empty";
-    empty.textContent = "Aucune tache ne correspond aux criteres.";
+    const empty = document.createElement("div");
+    empty.className = "empty-state";
+    empty.innerHTML = `
+      <div class="empty-icon">&#x1F4ED;</div>
+      <h3>Aucune tache trouvee</h3>
+      <p>Aucune tache ne correspond aux criteres.</p>
+    `;
     taskList.append(empty);
     return;
   }
@@ -179,6 +249,7 @@ const renderTasks = (tasks) => {
     pomo.className = "button secondary pomo-btn";
     pomo.href = `/pomodoro?id=${task.id}`;
     pomo.textContent = "\u23f1";
+    pomo.setAttribute("aria-label", "Ouvrir le minuteur Pomodoro pour cette tache");
 
     const toggle = document.createElement("button");
     toggle.type = "button";

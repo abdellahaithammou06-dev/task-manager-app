@@ -8,14 +8,22 @@
   <script src="../js/theme.js" defer></script>
 </head>
 <body>
-  <main class="shell pomo-shell">
+  <main class="shell">
     <header class="topbar">
       <div>
         <p class="eyebrow">Pomodoro</p>
         <h1>Minuteur de concentration</h1>
       </div>
       <nav class="top-actions" aria-label="Navigation principale">
-        <a class="button secondary" href="/dashboard">Taches</a>
+        <a class="nav-link" href="/dashboard">
+          <span class="nav-icon">&#x1F4CB;</span> Taches
+        </a>
+        <a class="nav-link" href="/stats">
+          <span class="nav-icon">&#x1F4CA;</span> Statistiques
+        </a>
+        <a class="nav-link active" href="/pomodoro">
+          <span class="nav-icon">&#x23F1;</span> Pomodoro
+        </a>
         <button id="theme-toggle" type="button" class="secondary">Mode sombre</button>
         <div class="user-btn-wrap">
           <div class="user-btn" id="user-btn" tabindex="0" role="button" aria-haspopup="true" aria-label="Menu utilisateur">
@@ -24,72 +32,80 @@
           </div>
           <div class="user-dropdown" id="user-dropdown" role="menu">
             <div class="dropdown-header">
-              <span class="avatar-name" id="dropdown-name"></span>
-              <span class="dropdown-email" id="dropdown-email"></span>
+              <div class="dropdown-avatar" id="dropdown-avatar"></div>
+              <div class="dropdown-user-info">
+                <span class="dropdown-name" id="dropdown-name"></span>
+                <span class="dropdown-email" id="dropdown-email"></span>
+              </div>
             </div>
-            <button class="dropdown-item danger" id="dropdown-logout" role="menuitem">Deconnexion</button>
+            <div class="dropdown-separator"></div>
+            <a class="dropdown-item" href="/profile" role="menuitem">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              Mon profil
+            </a>
+            <div class="dropdown-separator"></div>
+            <button class="dropdown-item dropdown-logout" id="dropdown-logout" role="menuitem">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              Deconnexion
+            </button>
           </div>
         </div>
       </nav>
     </header>
 
-    <div class="pomo-layout">
-      <div class="pomo-card">
-        <section class="pomo-task-info" id="pomo-task-info">
-          <div id="pomo-task-details">
-            <p class="eyebrow" id="pomo-task-eyebrow">Tache</p>
-            <h2 id="pomo-task-title">Aucune tache selectionnee</h2>
-            <p id="pomo-task-meta" class="task-meta"></p>
-          </div>
-          <div id="pomo-no-task" class="hidden">
-            <p class="eyebrow">Aucune tache</p>
-            <p class="muted">Selectionnez une tache depuis le tableau de bord.</p>
-            <a class="button secondary" href="/dashboard">Aller au tableau de bord</a>
-          </div>
-        </section>
-
-        <section class="pomo-timer-section">
-          <div class="pomo-rings">
-            <svg class="pomo-ring" viewBox="0 0 220 220">
-              <circle class="pomo-ring-bg" cx="110" cy="110" r="100"/>
-              <circle class="pomo-ring-progress" id="pomo-ring-progress" cx="110" cy="110" r="100"
-                      stroke-dasharray="628.32" stroke-dashoffset="0"/>
-            </svg>
-            <div class="pomo-time-display">
-              <span id="pomo-time">25:00</span>
-              <span class="pomo-phase" id="pomo-phase">Travail</span>
-            </div>
-          </div>
-
-          <div class="pomo-controls">
-            <button id="pomo-start" class="button">Demarrer</button>
-            <button id="pomo-pause" class="button secondary hidden">Pause</button>
-            <button id="pomo-reset" class="button secondary">Reinitialiser</button>
-          </div>
-
-          <div class="pomo-sessions" id="pomo-sessions">
-            <span class="pomo-session-count" id="pomo-session-count">Session 0</span>
-            <div class="pomo-dots" id="pomo-dots"></div>
-          </div>
-        </section>
-
-        <section class="pomo-settings">
-          <h3>Parametres</h3>
-          <div class="pomo-settings-grid">
-            <label>
-              Travail (min)
-              <input id="pomo-work-time" type="number" min="1" max="120" value="25">
-            </label>
-            <label>
-              Pause (min)
-              <input id="pomo-break-time" type="number" min="1" max="60" value="5">
-            </label>
-          </div>
-          <button id="pomo-complete" class="button danger hidden" type="button">Marquer terminee</button>
-          <p id="pomo-message" class="message"></p>
-        </section>
+    <section class="pomo-task-info" id="pomo-task-info">
+      <div id="pomo-task-details">
+        <p class="eyebrow" id="pomo-task-eyebrow">Tache</p>
+        <h2 id="pomo-task-title">Aucune tache selectionnee</h2>
+        <p id="pomo-task-meta" class="task-meta"></p>
       </div>
-    </div>
+      <div id="pomo-no-task" class="hidden">
+        <p class="eyebrow">Aucune tache</p>
+        <p class="muted">Selectionnez une tache depuis le tableau de bord.</p>
+        <a class="button secondary" href="/dashboard">Aller au tableau de bord</a>
+      </div>
+    </section>
+
+    <section class="pomo-timer-section">
+      <div class="pomo-rings">
+        <svg class="pomo-ring" viewBox="0 0 220 220">
+          <circle class="pomo-ring-bg" cx="110" cy="110" r="100"/>
+          <circle class="pomo-ring-progress" id="pomo-ring-progress" cx="110" cy="110" r="100"
+                  stroke-dasharray="628.32" stroke-dashoffset="0"/>
+        </svg>
+        <div class="pomo-time-display">
+          <span id="pomo-time">25:00</span>
+          <span class="pomo-phase" id="pomo-phase">Travail</span>
+        </div>
+      </div>
+
+      <div class="pomo-controls">
+        <button id="pomo-start" class="button">Demarrer</button>
+        <button id="pomo-pause" class="button secondary hidden">Pause</button>
+        <button id="pomo-reset" class="button secondary">Reinitialiser</button>
+      </div>
+
+      <div class="pomo-sessions">
+        <span class="pomo-session-count" id="pomo-session-count">Session 0</span>
+        <div class="pomo-dots" id="pomo-dots"></div>
+      </div>
+    </section>
+
+    <section class="pomo-settings">
+      <h3>Parametres</h3>
+      <div class="pomo-settings-grid">
+        <label>
+          Travail (min)
+          <input id="pomo-work-time" type="number" min="1" max="120" value="25">
+        </label>
+        <label>
+          Pause (min)
+          <input id="pomo-break-time" type="number" min="1" max="60" value="5">
+        </label>
+      </div>
+      <button id="pomo-complete" class="button danger hidden" type="button">Marquer terminee</button>
+      <p id="pomo-message" class="message"></p>
+    </section>
   </main>
   <script src="../js/pomodoro.js"></script>
 </body>

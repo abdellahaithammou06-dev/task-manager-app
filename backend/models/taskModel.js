@@ -1,49 +1,61 @@
-﻿const db = require("../config/db");
+const db = require("../config/db");
 
 const priorityToDb = (priority) => {
   const values = { low: "Low", medium: "Medium", high: "High" };
   return values[priority] || "Medium";
 };
 
+const taskSelect = `
+  SELECT
+    t.id,
+    t.user_id,
+    t.title,
+    t.description,
+    t.completed,
+    LOWER(t.priority) AS priority,
+    t.deadline,
+    t.reminder_at,
+    t.created_at,
+    t.updated_at
+  FROM tasks t
+`;
+
 const getAllTasks = (userId, filters, callback) => {
-  const conditions = ["user_id = ?"];
+  const conditions = ["t.user_id = ?"];
   const values = [userId];
+  const orderBy = {
+    deadline: `CASE WHEN t.deadline IS NULL THEN 1 ELSE 0 END, t.deadline ASC, FIELD(t.priority, 'High', 'Medium', 'Low')`,
+    priority: `FIELD(t.priority, 'High', 'Medium', 'Low'), CASE WHEN t.deadline IS NULL THEN 1 ELSE 0 END, t.deadline ASC`,
+    recent: "t.created_at DESC",
+    title: "t.title ASC",
+    smart: `t.completed ASC, FIELD(t.priority, 'High', 'Medium', 'Low'), CASE WHEN t.deadline IS NULL THEN 1 ELSE 0 END, t.deadline ASC, t.created_at DESC`,
+  };
 
   if (filters.search) {
-    conditions.push("(title LIKE ? OR description LIKE ?)");
+    conditions.push(`(
+      t.title LIKE ?
+      OR t.description LIKE ?
+    )`);
     values.push(`%${filters.search}%`, `%${filters.search}%`);
   }
 
   if (filters.status === "completed") {
-    conditions.push("completed = TRUE");
+    conditions.push("t.completed = TRUE");
   }
 
   if (filters.status === "pending") {
-    conditions.push("completed = FALSE");
+    conditions.push("t.completed = FALSE");
   }
 
   if (["low", "medium", "high"].includes(filters.priority)) {
-    conditions.push("priority = ?");
+    conditions.push("t.priority = ?");
     values.push(priorityToDb(filters.priority));
   }
 
   db.query(
-    `SELECT
-       id,
-       user_id,
-       title,
-       description,
-       completed,
-       LOWER(priority) AS priority,
-       deadline,
-       created_at
-     FROM tasks
+    `${taskSelect}
      WHERE ${conditions.join(" AND ")}
-     ORDER BY
-       FIELD(priority, 'High', 'Medium', 'Low'),
-       CASE WHEN deadline IS NULL THEN 1 ELSE 0 END,
-       deadline ASC,
-       created_at DESC`,
+     ORDER BY ${orderBy[filters.sort] || orderBy.smart}`,
     values,
     callback
   );
@@ -51,21 +63,23 @@ const getAllTasks = (userId, filters, callback) => {
 
 const createTask = (task, callback) => {
   db.query(
-    "INSERT INTO tasks (user_id, title, description, completed, priority, deadline) VALUES (?, ?, ?, ?, ?, ?)",
-    [task.userId, task.title, task.description, false, priorityToDb(task.priority), task.deadline],
+    "INSERT INTO tasks (user_id, title, description, completed, priority, deadline, reminder_at, category_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    [task.userId, task.title, task.description, false, priorityToDb(task.priority), task.deadline, task.reminderAt || null, task.categoryId || null],
     callback
   );
 };
 
 const updateTask = (id, task, callback) => {
   db.query(
-    "UPDATE tasks SET title = ?, description = ?, completed = ?, priority = ?, deadline = ? WHERE id = ? AND user_id = ?",
+    "UPDATE tasks SET title = ?, description = ?, completed = ?, priority = ?, deadline = ?, reminder_at = ?, category_id = ? WHERE id = ? AND user_id = ?",
     [
       task.title,
       task.description,
       Boolean(task.completed),
       priorityToDb(task.priority),
       task.deadline,
+      task.reminderAt || null,
+      task.categoryId || null,
       id,
       task.userId,
     ],
@@ -95,11 +109,8 @@ const getStats = (userId, callback) => {
 
 const getTaskById = (id, userId, callback) => {
   db.query(
-    `SELECT
-       id, user_id, title, description, completed,
-       LOWER(priority) AS priority, deadline, created_at
-     FROM tasks
-     WHERE id = ? AND user_id = ?`,
+    `${taskSelect}
+     WHERE t.id = ? AND t.user_id = ?`,
     [id, userId],
     (err, results) => {
       if (err) return callback(err);
@@ -108,4 +119,11 @@ const getTaskById = (id, userId, callback) => {
   );
 };
 
-module.exports = { getAllTasks, createTask, updateTask, deleteTask, getStats, getTaskById };
+module.exports = {
+  getAllTasks,
+  createTask,
+  updateTask,
+  deleteTask,
+  getStats,
+  getTaskById,
+};

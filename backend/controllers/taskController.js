@@ -9,6 +9,7 @@ const getTasks = (req, res) => {
     search: (req.query.search || "").trim(),
     status: req.query.status || "",
     priority: req.query.priority || "",
+    sort: req.query.sort || "smart",
   };
 
   Task.getAllTasks(req.user.id, filters, (err, results) => {
@@ -21,7 +22,7 @@ const getTasks = (req, res) => {
 };
 
 const createTask = (req, res) => {
-  const { title, description = "", priority = "medium", deadline = null } = req.body;
+  const { title, description = "", priority = "medium", deadline = null, reminderAt = null } = req.body;
 
   if (!title || !title.trim()) {
     return res.status(400).json({ error: "Le titre est obligatoire" });
@@ -33,6 +34,7 @@ const createTask = (req, res) => {
     description: description.trim(),
     priority: normalizePriority(priority),
     deadline: deadline || null,
+    reminderAt: reminderAt || null,
   };
 
   Task.createTask(task, (err, result) => {
@@ -40,21 +42,16 @@ const createTask = (req, res) => {
       return res.status(500).json({ error: err.message });
     }
 
-    res.status(201).json({
-      id: result.insertId,
-      user_id: req.user.id,
-      title: task.title,
-      description: task.description,
-      priority: task.priority,
-      deadline: task.deadline,
-      completed: false,
+    Task.getTaskById(result.insertId, req.user.id, (getErr, createdTask) => {
+      if (getErr) return res.status(500).json({ error: getErr.message });
+      res.status(201).json(createdTask);
     });
   });
 };
 
 const updateTask = (req, res) => {
   const { id } = req.params;
-  const { title, description = "", completed = false, priority = "medium", deadline = null } = req.body;
+  const { title, description = "", completed = false, priority = "medium", deadline = null, reminderAt = null } = req.body;
 
   if (!title || !title.trim()) {
     return res.status(400).json({ error: "Le titre est obligatoire" });
@@ -67,6 +64,7 @@ const updateTask = (req, res) => {
     completed,
     priority: normalizePriority(priority),
     deadline: deadline || null,
+    reminderAt: reminderAt || null,
   };
 
   Task.updateTask(id, task, (err, result) => {
@@ -78,14 +76,9 @@ const updateTask = (req, res) => {
       return res.status(404).json({ error: "Tache introuvable" });
     }
 
-    res.json({
-      id: Number(id),
-      user_id: req.user.id,
-      title: task.title,
-      description: task.description,
-      completed: Boolean(completed),
-      priority: task.priority,
-      deadline: task.deadline,
+    Task.getTaskById(id, req.user.id, (getErr, updatedTask) => {
+      if (getErr) return res.status(500).json({ error: getErr.message });
+      res.json(updatedTask);
     });
   });
 };
