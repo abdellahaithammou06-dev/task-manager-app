@@ -115,7 +115,6 @@ frontend/
     profile.html         # Profil utilisateur (hero + formulaire)
     register.html        # Inscription
     stats.html           # Statistiques
-  images/                # Fichiers image
   sounds/                # Sons (timer Pomodoro)
 database/
   task_manager.sql       # Schema initial

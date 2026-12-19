@@ -4,6 +4,7 @@ const multer = require("multer");
 const User = require("../models/userModel");
 
 const AVATARS_DIR = path.join(__dirname, "..", "..", "uploads", "avatars");
+fs.mkdirSync(AVATARS_DIR, { recursive: true });
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, AVATARS_DIR),
